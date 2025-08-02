@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/home/deszolate/Documents/Private/Conspectre/src/Conspectre.csproj": {}
+    "/home/deszolate/Documents/Private/Conspectre/Conspectre.csproj": {}
   },
   "projects": {
-    "/home/deszolate/Documents/Private/Conspectre/src/Conspectre.csproj": {
+    "/home/deszolate/Documents/Private/Conspectre/Conspectre.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/home/deszolate/Documents/Private/Conspectre/src/Conspectre.csproj",
+        "projectUniqueName": "/home/deszolate/Documents/Private/Conspectre/Conspectre.csproj",
         "projectName": "Conspectre",
-        "projectPath": "/home/deszolate/Documents/Private/Conspectre/src/Conspectre.csproj",
+        "projectPath": "/home/deszolate/Documents/Private/Conspectre/Conspectre.csproj",
         "packagesPath": "/home/deszolate/.nuget/packages/",
-        "outputPath": "/home/deszolate/Documents/Private/Conspectre/src/obj/",
+        "outputPath": "/home/deszolate/Documents/Private/Conspectre/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/home/deszolate/.nuget/NuGet/NuGet.Config"
