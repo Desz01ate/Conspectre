@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "dgSpecHash": "aYvFQ5ghCrw=",
+  "success": true,
+  "projectFilePath": "/home/deszolate/Documents/Private/Conspectre/src/Conspectre.csproj",
+  "expectedPackageFiles": [
+    "/home/deszolate/.nuget/packages/concur/1.4.0-beta-002/concur.1.4.0-beta-002.nupkg.sha512",
+    "/home/deszolate/.nuget/packages/microsoft.extensions.dependencyinjection/9.0.0/microsoft.extensions.dependencyinjection.9.0.0.nupkg.sha512",
+    "/home/deszolate/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/9.0.0/microsoft.extensions.dependencyinjection.abstractions.9.0.0.nupkg.sha512",
+    "/home/deszolate/.nuget/packages/spectre.console/0.50.1-preview.0.22/spectre.console.0.50.1-preview.0.22.nupkg.sha512"
+  ],
+  "logs": []
+}
