@@ -16,24 +16,24 @@ public class UserDetailPage : BasePage
     
     private User? _user;
     
-    public override string Title => _user?.FullName ?? "User Details";
+    public override string Title => this._user?.FullName ?? "User Details";
 
     public UserDetailPage(INavigationContext navigationContext, IToastContext toastContext, IUserService userService, int userId)
     {
-        _navigationContext = navigationContext;
-        _toastContext = toastContext;
-        _userService = userService;
-        _userId = userId;
+        this._navigationContext = navigationContext;
+        this._toastContext = toastContext;
+        this._userService = userService;
+        this._userId = userId;
     }
 
     public override async ValueTask InitializeAsync(CancellationToken cancellationToken = default)
     {
-        _user = await _userService.GetUserByIdAsync(_userId);
+        this._user = await this._userService.GetUserByIdAsync(this._userId);
         
-        if (_user == null)
+        if (this._user == null)
         {
-            await _toastContext.ShowErrorAsync($"User with ID {_userId} not found");
-            await _navigationContext.NavigateBackAsync();
+            await this._toastContext.ShowErrorAsync($"User with ID {this._userId} not found");
+            await this._navigationContext.NavigateBackAsync();
         }
         
         await base.InitializeAsync(cancellationToken);
@@ -41,47 +41,49 @@ public class UserDetailPage : BasePage
 
     public override ValueTask<IRenderable> RenderBodyAsync()
     {
-        if (_user == null)
+        if (this._user == null)
         {
             return ValueTask.FromResult<IRenderable>(new Markup("[red]User not found[/]"));
         }
 
-        var statusColor = _user.IsActive ? "green" : "red";
-        var statusText = _user.IsActive ? "Active" : "Inactive";
+        var statusColor = this._user.IsActive ? "green" : "red";
+        var statusText = this._user.IsActive ? "Active" : "Inactive";
         
         var userInfo = new Grid()
-            .AddColumn()
-            .AddColumn()
-            .AddRow("[yellow]User ID:[/]", _user.Id.ToString())
-            .AddRow("[yellow]Username:[/]", _user.Username)
-            .AddRow("[yellow]Full Name:[/]", _user.FullName)
-            .AddRow("[yellow]Email:[/]", _user.Email)
-            .AddRow("[yellow]Role:[/]", _user.Role)
+            .AddColumn(new GridColumn().Width(20))
+            .AddColumn(new GridColumn())
+            .AddRow("[yellow]User ID:[/]", this._user.Id.ToString())
+            .AddRow("[yellow]Username:[/]", this._user.Username)
+            .AddRow("[yellow]Full Name:[/]", this._user.FullName)
+            .AddRow("[yellow]Email:[/]", this._user.Email)
+            .AddRow("[yellow]Role:[/]", this._user.Role)
             .AddRow("[yellow]Status:[/]", $"[{statusColor}]{statusText}[/]")
-            .AddRow("[yellow]Created At:[/]", _user.CreatedAt.ToString("MMM dd, yyyy 'at' HH:mm"))
-            .AddRow("[yellow]Last Login:[/]", _user.LastLoginAt.ToString("MMM dd, yyyy 'at' HH:mm"));
+            .AddRow("[yellow]Created At:[/]", this._user.CreatedAt.ToString("MMM dd, yyyy 'at' HH:mm"))
+            .AddRow("[yellow]Last Login:[/]", this._user.LastLoginAt.ToString("MMM dd, yyyy 'at' HH:mm"));
 
         var accountInfo = new Panel(userInfo)
-            .Header($"User Details - {_user.FullName}")
-            .BorderColor(_user.IsActive ? Color.Green : Color.Red);
+            .Header($"User Details - {this._user.FullName}")
+            .BorderColor(this._user.IsActive ? Color.Green : Color.Red)
+            .Expand();
 
         var activityPanel = new Panel(new Markup($"""
             [blue]Account Activity:[/]
-            • Created {GetTimeAgo(_user.CreatedAt)}
-            • Last login {GetTimeAgo(_user.LastLoginAt)}
+            • Created {GetTimeAgo(this._user.CreatedAt)}
+            • Last login {GetTimeAgo(this._user.LastLoginAt)}
             • Account status: [{statusColor}]{statusText}[/]
             
             [blue]Quick Actions:[/]
             • View user activity logs
             • Reset user password
-            • {(_user.IsActive ? "Deactivate" : "Activate")} account
+            • {(this._user.IsActive ? "Deactivate" : "Activate")} account
             • Send notification email
             """))
             .Header("Activity & Actions")
-            .BorderColor(Color.Blue);
+            .BorderColor(Color.Blue)
+            .Expand();
 
         var layout = new Grid()
-            .AddColumn()
+            .AddColumn(new GridColumn())
             .AddRow(accountInfo)
             .AddRow(Text.Empty)
             .AddRow(activityPanel);
@@ -99,22 +101,22 @@ public class UserDetailPage : BasePage
 
     public override async Task<bool> HandleInputAsync(ConsoleKeyInfo keyInfo, CancellationToken cancellationToken = default)
     {
-        if (_user == null) return await base.HandleInputAsync(keyInfo, cancellationToken);
+        if (this._user == null) return await base.HandleInputAsync(keyInfo, cancellationToken);
 
         switch (keyInfo.Key)
         {
             case ConsoleKey.E:
-                await _toastContext.ShowInfoAsync("Edit functionality would be implemented here");
+                await this._toastContext.ShowInfoAsync("Edit functionality would be implemented here");
                 return true;
 
             case ConsoleKey.T:
-                _user.IsActive = !_user.IsActive;
-                var statusText = _user.IsActive ? "activated" : "deactivated";
-                await _toastContext.ShowSuccessAsync($"User {statusText} successfully");
+                this._user.IsActive = !this._user.IsActive;
+                var statusText = this._user.IsActive ? "activated" : "deactivated";
+                await this._toastContext.ShowSuccessAsync($"User {statusText} successfully");
                 return true;
 
             case ConsoleKey.R:
-                await _toastContext.ShowSuccessAsync("Password reset email sent to user");
+                await this._toastContext.ShowSuccessAsync("Password reset email sent to user");
                 return true;
         }
 

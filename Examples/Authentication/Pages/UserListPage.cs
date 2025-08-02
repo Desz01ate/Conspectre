@@ -21,39 +21,40 @@ public class UserListPage : BasePage
 
     public UserListPage(INavigationContext navigationContext, IToastContext toastContext, IUserService userService, IAuthenticationService authService)
     {
-        _navigationContext = navigationContext;
-        _toastContext = toastContext;
-        _userService = userService;
-        _authService = authService;
+        this._navigationContext = navigationContext;
+        this._toastContext = toastContext;
+        this._userService = userService;
+        this._authService = authService;
     }
 
     public override async ValueTask InitializeAsync(CancellationToken cancellationToken = default)
     {
-        _users = await _userService.GetUsersAsync();
+        this._users = await this._userService.GetUsersAsync();
         await base.InitializeAsync(cancellationToken);
     }
 
     public override ValueTask<IRenderable> RenderHeaderAsync()
     {
-        var headerText = $"[green]Welcome, {_authService.CurrentUser}![/] | [blue]Users: {_users.Count}[/]";
+        var headerText = $"[green]Welcome, {this._authService.CurrentUser}![/] | [blue]Users: {this._users.Count}[/]";
         return ValueTask.FromResult<IRenderable>(new Markup(headerText));
     }
 
     public override ValueTask<IRenderable> RenderBodyAsync()
     {
         var table = new Table()
-            .AddColumn("[yellow]ID[/]")
-            .AddColumn("[yellow]Username[/]")
-            .AddColumn("[yellow]Full Name[/]")
-            .AddColumn("[yellow]Email[/]")
-            .AddColumn("[yellow]Role[/]")
-            .AddColumn("[yellow]Status[/]")
-            .AddColumn("[yellow]Last Login[/]");
+            .AddColumn(new TableColumn("[yellow]ID[/]").Width(6))
+            .AddColumn(new TableColumn("[yellow]Username[/]").Width(15))
+            .AddColumn(new TableColumn("[yellow]Full Name[/]"))
+            .AddColumn(new TableColumn("[yellow]Email[/]"))
+            .AddColumn(new TableColumn("[yellow]Role[/]").Width(12))
+            .AddColumn(new TableColumn("[yellow]Status[/]").Width(10))
+            .AddColumn(new TableColumn("[yellow]Last Login[/]").Width(12))
+            .Expand();
 
-        for (int i = 0; i < _users.Count; i++)
+        for (int i = 0; i < this._users.Count; i++)
         {
-            var user = _users[i];
-            var isSelected = i == _selectedIndex;
+            var user = this._users[i];
+            var isSelected = i == this._selectedIndex;
             var prefix = isSelected ? "[green]► " : "  ";
             var suffix = isSelected ? "[/]" : "";
             
@@ -73,7 +74,8 @@ public class UserListPage : BasePage
 
         var panel = new Panel(table)
             .Header("User List")
-            .BorderColor(Color.Blue);
+            .BorderColor(Color.Blue)
+            .Expand();
 
         return ValueTask.FromResult<IRenderable>(panel);
     }
@@ -91,31 +93,31 @@ public class UserListPage : BasePage
         switch (keyInfo.Key)
         {
             case ConsoleKey.UpArrow:
-                if (_selectedIndex > 0)
+                if (this._selectedIndex > 0)
                 {
-                    _selectedIndex--;
+                    this._selectedIndex--;
                 }
                 return true;
 
             case ConsoleKey.DownArrow:
-                if (_selectedIndex < _users.Count - 1)
+                if (this._selectedIndex < this._users.Count - 1)
                 {
-                    _selectedIndex++;
+                    this._selectedIndex++;
                 }
                 return true;
 
             case ConsoleKey.Enter:
-                if (_users.Count > 0)
+                if (this._users.Count > 0)
                 {
-                    var selectedUser = _users[_selectedIndex];
-                    await _navigationContext.NavigateToAsync<UserDetailPage>(selectedUser.Id);
+                    var selectedUser = this._users[this._selectedIndex];
+                    await this._navigationContext.NavigateToAsync<UserDetailPage>(selectedUser.Id);
                 }
                 return true;
 
             case ConsoleKey.L:
-                await _authService.LogoutAsync();
-                await _toastContext.ShowInfoAsync("Logged out successfully");
-                await _navigationContext.NavigateToAsync<LoginPage>();
+                await this._authService.LogoutAsync();
+                await this._toastContext.ShowInfoAsync("Logged out successfully");
+                await this._navigationContext.NavigateToAsync<LoginPage>();
                 return true;
         }
 

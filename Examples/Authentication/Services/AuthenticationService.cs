@@ -9,8 +9,8 @@ public class AuthenticationService : IAuthenticationService
     {
         if (username == "admin" && password == "admin")
         {
-            IsAuthenticated = true;
-            CurrentUser = username;
+            this.IsAuthenticated = true;
+            this.CurrentUser = username;
             return Task.FromResult(true);
         }
 
@@ -19,8 +19,8 @@ public class AuthenticationService : IAuthenticationService
 
     public Task LogoutAsync()
     {
-        IsAuthenticated = false;
-        CurrentUser = null;
+        this.IsAuthenticated = false;
+        this.CurrentUser = null;
         return Task.CompletedTask;
     }
 }
