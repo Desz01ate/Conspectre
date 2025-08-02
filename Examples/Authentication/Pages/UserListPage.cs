@@ -1,11 +1,11 @@
+namespace Authentication.Pages;
+
 using Conspectre.Abstractions;
 using Conspectre.Pages;
-using Example.Models;
-using Example.Services;
+using Models;
+using Services;
 using Spectre.Console;
 using Spectre.Console.Rendering;
-
-namespace Example.Pages;
 
 public class UserListPage : BasePage
 {
@@ -13,10 +13,10 @@ public class UserListPage : BasePage
     private readonly IToastContext _toastContext;
     private readonly IUserService _userService;
     private readonly IAuthenticationService _authService;
-    
+
     private List<User> _users = new();
     private int _selectedIndex = 0;
-    
+
     public override string Title => "User Management";
 
     public UserListPage(INavigationContext navigationContext, IToastContext toastContext, IUserService userService, IAuthenticationService authService)
@@ -42,14 +42,14 @@ public class UserListPage : BasePage
     public override ValueTask<IRenderable> RenderBodyAsync()
     {
         var table = new Table()
-            .AddColumn(new TableColumn("[yellow]ID[/]").Width(6))
-            .AddColumn(new TableColumn("[yellow]Username[/]").Width(15))
-            .AddColumn(new TableColumn("[yellow]Full Name[/]"))
-            .AddColumn(new TableColumn("[yellow]Email[/]"))
-            .AddColumn(new TableColumn("[yellow]Role[/]").Width(12))
-            .AddColumn(new TableColumn("[yellow]Status[/]").Width(10))
-            .AddColumn(new TableColumn("[yellow]Last Login[/]").Width(12))
-            .Expand();
+                    .AddColumn(new TableColumn("[yellow]ID[/]").Width(6))
+                    .AddColumn(new TableColumn("[yellow]Username[/]").Width(15))
+                    .AddColumn(new TableColumn("[yellow]Full Name[/]"))
+                    .AddColumn(new TableColumn("[yellow]Email[/]"))
+                    .AddColumn(new TableColumn("[yellow]Role[/]").Width(12))
+                    .AddColumn(new TableColumn("[yellow]Status[/]").Width(10))
+                    .AddColumn(new TableColumn("[yellow]Last Login[/]").Width(12))
+                    .Expand();
 
         for (int i = 0; i < this._users.Count; i++)
         {
@@ -57,10 +57,10 @@ public class UserListPage : BasePage
             var isSelected = i == this._selectedIndex;
             var prefix = isSelected ? "[green]► " : "  ";
             var suffix = isSelected ? "[/]" : "";
-            
+
             var statusColor = user.IsActive ? "green" : "red";
             var statusText = user.IsActive ? "Active" : "Inactive";
-            
+
             table.AddRow(
                 $"{prefix}{user.Id}{suffix}",
                 $"{prefix}{user.Username}{suffix}",
@@ -73,9 +73,9 @@ public class UserListPage : BasePage
         }
 
         var panel = new Panel(table)
-            .Header("User List")
-            .BorderColor(Color.Blue)
-            .Expand();
+                    .Header("User List")
+                    .BorderColor(Color.Blue)
+                    .Expand();
 
         return ValueTask.FromResult<IRenderable>(panel);
     }
@@ -83,8 +83,8 @@ public class UserListPage : BasePage
     public override ValueTask<IRenderable> RenderFooterAsync()
     {
         var footer = new Markup("""
-            [yellow]↑↓[/] Navigate | [yellow]ENTER[/] View Details | [yellow]L[/] Logout | [yellow]ESC[/] Back
-            """);
+                                [yellow]↑↓[/] Navigate | [yellow]ENTER[/] View Details | [yellow]L[/] Logout | [yellow]ESC[/] Back
+                                """);
         return ValueTask.FromResult<IRenderable>(footer);
     }
 
@@ -97,6 +97,7 @@ public class UserListPage : BasePage
                 {
                     this._selectedIndex--;
                 }
+
                 return true;
 
             case ConsoleKey.DownArrow:
@@ -104,6 +105,7 @@ public class UserListPage : BasePage
                 {
                     this._selectedIndex++;
                 }
+
                 return true;
 
             case ConsoleKey.Enter:
@@ -112,12 +114,15 @@ public class UserListPage : BasePage
                     var selectedUser = this._users[this._selectedIndex];
                     await this._navigationContext.NavigateToAsync<UserDetailPage>(selectedUser.Id);
                 }
+
                 return true;
 
+            case ConsoleKey.B:
             case ConsoleKey.L:
                 await this._authService.LogoutAsync();
                 await this._toastContext.ShowInfoAsync("Logged out successfully");
-                await this._navigationContext.NavigateToAsync<LoginPage>();
+
+                await this._navigationContext.NavigateBackAsync();
                 return true;
         }
 

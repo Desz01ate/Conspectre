@@ -1,4 +1,4 @@
-namespace Example.Models;
+namespace Authentication.Models;
 
 public class User
 {

@@ -1,4 +1,4 @@
-namespace Example.Services;
+namespace Authentication.Services;
 
 public class AuthenticationService : IAuthenticationService
 {

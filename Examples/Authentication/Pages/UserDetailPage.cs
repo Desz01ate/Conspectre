@@ -1,11 +1,11 @@
+namespace Authentication.Pages;
+
 using Conspectre.Abstractions;
 using Conspectre.Pages;
-using Example.Models;
-using Example.Services;
+using Models;
+using Services;
 using Spectre.Console;
 using Spectre.Console.Rendering;
-
-namespace Example.Pages;
 
 public class UserDetailPage : BasePage
 {

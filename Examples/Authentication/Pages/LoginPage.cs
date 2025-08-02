@@ -1,10 +1,10 @@
+namespace Authentication.Pages;
+
 using Conspectre.Abstractions;
 using Conspectre.Pages;
-using Example.Services;
+using Services;
 using Spectre.Console;
 using Spectre.Console.Rendering;
-
-namespace Example.Pages;
 
 public class LoginPage : BasePage
 {
@@ -66,6 +66,11 @@ public class LoginPage : BasePage
                 if (loginSuccess)
                 {
                     await this._toastContext.ShowSuccessAsync("Login successful!");
+
+                    this._username = string.Empty;
+                    this._password = string.Empty;
+                    this._isUsernameField = true;
+
                     await this._navigationContext.NavigateToAsync<UserListPage>();
                 }
                 else

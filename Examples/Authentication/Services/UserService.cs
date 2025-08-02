@@ -1,6 +1,6 @@
-using Example.Models;
+namespace Authentication.Services;
 
-namespace Example.Services;
+using Models;
 
 public class UserService : IUserService
 {
