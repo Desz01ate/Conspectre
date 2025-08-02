@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>true</IsPackable>
+        <PackageId>Conspectre</PackageId>
+        <Version>1.0.0</Version>
+        <Authors>Desz01ate</Authors>
+        <Description>A lightweight UI framework built on top of Spectre.Console for creating terminal-based applications with page navigation, input handling, and toast notifications.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Spectre.Console" Version="0.50.1-preview.0.22"/>
+        <PackageReference Include="Concur" Version="1.4.0-beta-002"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0"/>
+    </ItemGroup>
+
+</Project>
