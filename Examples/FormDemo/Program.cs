@@ -101,6 +101,27 @@ public class UserRegistrationPage : FormPage
             {
                 checkBox.WithWidth(FormControlWidth.Auto);
             })
+            // Add a sample table
+            .AddSeparator("Sample Table")
+            .AddTable<ProjectInfo>("projects", "Recent Projects", table =>
+            {
+                table.AddColumn("Name", "Name")
+                     .AddColumn("Path", "Path", col => col.WithFormatter(item =>
+                     {
+                         var project = (ProjectInfo)item;
+                         return project.Path.Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "~");
+                     }))
+                     .AddColumn("Sessions", "SessionCount", col => col.WithFormatter(item =>
+                     {
+                         var project = (ProjectInfo)item;
+                         return $"[dim]{project.SessionCount}[/]";
+                     }))
+                     .WithData(GetSampleProjects())
+                     .WithPageSize(5)
+                     .WithExpanded(true)
+                     .WithSelectedRowColor(Color.Yellow)
+                     .WithNormalRowColor(Color.Grey);
+            })
             // Add a footer with submission instructions
             .AddRenderable(new Markup("[dim]Press Enter to submit or Tab to navigate between fields[/]"));
     }
@@ -139,4 +160,27 @@ public class UserRegistrationPage : FormPage
         // For this demo, we'll just show the result in console
         Console.WriteLine($"Welcome, {firstName}! Registration completed successfully.");
     }
+
+    private static List<ProjectInfo> GetSampleProjects()
+    {
+        return new List<ProjectInfo>
+        {
+            new ProjectInfo { Name = "Conspectre", Path = "/home/user/Projects/Conspectre", SessionCount = 15 },
+            new ProjectInfo { Name = "MyWebApp", Path = "/home/user/Projects/MyWebApp", SessionCount = 8 },
+            new ProjectInfo { Name = "DataProcessor", Path = "/home/user/Projects/DataProcessor", SessionCount = 23 },
+            new ProjectInfo { Name = "APIService", Path = "/home/user/Projects/APIService", SessionCount = 12 },
+            new ProjectInfo { Name = "MobileApp", Path = "/home/user/Projects/MobileApp", SessionCount = 6 },
+            new ProjectInfo { Name = "DocumentGenerator", Path = "/home/user/Projects/DocumentGenerator", SessionCount = 4 },
+            new ProjectInfo { Name = "TestFramework", Path = "/home/user/Projects/TestFramework", SessionCount = 19 }
+        };
+    }
+}
+
+public class ProjectInfo
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Path { get; set; } = string.Empty;
+
+    public int SessionCount { get; set; }
 }

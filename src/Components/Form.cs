@@ -97,6 +97,13 @@ public class Form : IDisposable
         return this.AddControl(comboBox);
     }
 
+    public Form AddTable<T>(string name, string label, Action<Table<T>>? configure = null) where T : class
+    {
+        var table = new Table<T>(name, label);
+        configure?.Invoke(table);
+        return this.AddControl(table);
+    }
+
     public T? GetValue<T>(string name)
     {
         var control = this._controls.FirstOrDefault(c => c.Name == name);
