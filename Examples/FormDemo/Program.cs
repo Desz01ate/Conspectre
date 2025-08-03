@@ -120,7 +120,26 @@ public class UserRegistrationPage : FormPage
                      .WithPageSize(5)
                      .WithExpanded(true)
                      .WithSelectedRowColor(Color.Yellow)
-                     .WithNormalRowColor(Color.Grey);
+                     .WithNormalRowColor(Color.Grey)
+                     .WithKeyBindings(kb =>
+                     {
+                         // Override default arrow key behavior - use WASD keys instead
+                         kb.BindSync("move_up", ConsoleKey.W, t => { t.MoveSelectionUp(); return true; }, description: "Move up with W")
+                           .BindSync("move_down", ConsoleKey.S, t => { t.MoveSelectionDown(); return true; }, description: "Move down with S")
+                           .BindSync("previous_page", ConsoleKey.A, t => { t.PreviousPage(); return true; }, description: "Previous page with A")
+                           .BindSync("next_page", ConsoleKey.D, t => { t.NextPage(); return true; }, description: "Next page with D")
+                           // Add Vim-style navigation as additional keys
+                           .BindSync("vim_up", ConsoleKey.K, t => { t.MoveSelectionUp(); return true; }, description: "Move up (Vim style)")
+                           .BindSync("vim_down", ConsoleKey.J, t => { t.MoveSelectionDown(); return true; }, description: "Move down (Vim style)")
+                           .BindSync("vim_left", ConsoleKey.H, t => { t.PreviousPage(); return true; }, description: "Previous page (Vim style)")
+                           .BindSync("vim_right", ConsoleKey.L, t => { t.NextPage(); return true; }, description: "Next page (Vim style)")
+                           // Add a custom key for quick jump to middle
+                           .BindSync("jump_middle", ConsoleKey.M, t => 
+                           {
+                               t.SelectItem(t.Data.Count / 2);
+                               return true;
+                           }, description: "Jump to middle item");
+                     });
             })
             // Add a footer with submission instructions
             .AddRenderable(new Markup("[dim]Press Enter to submit or Tab to navigate between fields[/]"));

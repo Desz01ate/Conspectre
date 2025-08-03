@@ -1,5 +1,6 @@
 namespace Conspectre.Components;
 
+using Abstractions;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
@@ -48,7 +49,7 @@ public class TableColumn
     }
 }
 
-public class Table<T> : BaseFormControl where T : class
+public class Table<T> : BaseFormControl, IKeyBindable<Table<T>> where T : class
 {
     private readonly List<TableColumn> _columns = new();
     private readonly List<T> _data = new();
@@ -61,10 +62,14 @@ public class Table<T> : BaseFormControl where T : class
     private Color _selectedRowColor = Color.Yellow;
     private Color _headerColor = Color.White;
     private Color _normalRowColor = Color.Grey;
+    private readonly KeyBindingCollection _keyBindings = new();
 
     public Table(string name, string label) : base(name, label)
     {
+        this.SetupDefaultKeyBindings();
     }
+
+    public KeyBindingCollection KeyBindings => this._keyBindings;
 
     public IReadOnlyList<T> Data => this._data.AsReadOnly();
 
@@ -159,6 +164,37 @@ public class Table<T> : BaseFormControl where T : class
     {
         this._normalRowColor = color;
         return this;
+    }
+
+    public Table<T> WithKeyBindings(Action<KeyBindingBuilder<Table<T>>> configure)
+    {
+        var builder = new KeyBindingBuilder<Table<T>>(this);
+        configure(builder);
+        
+        // Clear existing bindings and add new ones
+        this._keyBindings.Clear();
+        this.SetupDefaultKeyBindings();
+        
+        // Apply custom bindings (will override defaults with same names)
+        foreach (var (name, binding) in builder.GetBindings().GetNamedBindings())
+        {
+            this._keyBindings.Add(name, binding);
+        }
+        
+        return this;
+    }
+
+    public string GetKeyBindingHelp()
+    {
+        var help = new List<string>();
+        help.Add("Available Key Bindings:");
+        
+        foreach (var binding in this._keyBindings.GetAllBindings())
+        {
+            help.Add($"  {binding.GetDescription()}");
+        }
+        
+        return string.Join("\n", help);
     }
 
     public Table<T> WithStyle(FormControlStyle style)
@@ -340,50 +376,78 @@ public class Table<T> : BaseFormControl where T : class
         return property.GetValue(item);
     }
 
-    protected override Task<bool> HandleInputAsyncCore(ConsoleKeyInfo keyInfo, CancellationToken cancellationToken)
+    protected override async Task<bool> HandleInputAsyncCore(ConsoleKeyInfo keyInfo, CancellationToken cancellationToken)
     {
         if (this._data.Count == 0)
-            return Task.FromResult(false);
+            return false;
 
-        switch (keyInfo.Key)
-        {
-            case ConsoleKey.UpArrow:
-                this.MoveSelectionUp();
-                return Task.FromResult(true);
-
-            case ConsoleKey.DownArrow:
-                this.MoveSelectionDown();
-                return Task.FromResult(true);
-
-            case ConsoleKey.LeftArrow:
-                this.PreviousPage();
-                return Task.FromResult(true);
-
-            case ConsoleKey.RightArrow:
-                this.NextPage();
-                return Task.FromResult(true);
-
-            case ConsoleKey.Home:
-                this._selectedIndex = 0;
-                this._currentPage = 0;
-                this.OnSelectionChanged();
-                return Task.FromResult(true);
-
-            case ConsoleKey.End:
-                this._selectedIndex = this._data.Count - 1;
-                this._currentPage = this.TotalPages - 1;
-                this.OnSelectionChanged();
-                return Task.FromResult(true);
-
-            case ConsoleKey.Enter:
-                this.OnItemSelected();
-                return Task.FromResult(true);
-        }
-
-        return Task.FromResult(false);
+        // Try key bindings
+        var handled = await this._keyBindings.TryExecuteAsync(keyInfo, cancellationToken);
+        return handled;
     }
 
-    private void MoveSelectionUp()
+    public void SetupDefaultKeyBindings(KeyBindingBuilder<Table<T>> builder)
+    {
+        builder
+            .BindSync("move_up", ConsoleKey.UpArrow, table => 
+            {
+                table.MoveSelectionUp();
+                return true;
+            }, description: "Move selection up")
+            .BindSync("move_down", ConsoleKey.DownArrow, table => 
+            {
+                table.MoveSelectionDown();
+                return true;
+            }, description: "Move selection down")
+            .BindSync("previous_page", ConsoleKey.LeftArrow, table => 
+            {
+                table.PreviousPage();
+                return true;
+            }, description: "Previous page")
+            .BindSync("next_page", ConsoleKey.RightArrow, table => 
+            {
+                table.NextPage();
+                return true;
+            }, description: "Next page")
+            .BindSync("first_item", ConsoleKey.Home, table => 
+            {
+                table._selectedIndex = 0;
+                table._currentPage = 0;
+                table.OnSelectionChanged();
+                return true;
+            }, description: "Go to first item")
+            .BindSync("last_item", ConsoleKey.End, table => 
+            {
+                table._selectedIndex = table._data.Count - 1;
+                table._currentPage = table.TotalPages - 1;
+                table.OnSelectionChanged();
+                return true;
+            }, description: "Go to last item")
+            .BindSync("select_item", ConsoleKey.Enter, table => 
+            {
+                table.OnItemSelected();
+                return true;
+            }, description: "Select current item")
+            .BindSync("show_help", ConsoleKey.F1, table => 
+            {
+                // You could implement a help popup here
+                // For now, this is just a placeholder
+                return true;
+            }, description: "Show keybinding help");
+    }
+
+    private void SetupDefaultKeyBindings()
+    {
+        var builder = new KeyBindingBuilder<Table<T>>(this);
+        this.SetupDefaultKeyBindings(builder);
+        
+        foreach (var (name, binding) in builder.GetBindings().GetNamedBindings())
+        {
+            this._keyBindings.Add(name, binding);
+        }
+    }
+
+    public void MoveSelectionUp()
     {
         if (this._selectedIndex > 0)
         {
@@ -409,7 +473,7 @@ public class Table<T> : BaseFormControl where T : class
         }
     }
 
-    private void MoveSelectionDown()
+    public void MoveSelectionDown()
     {
         if (this._selectedIndex < this._data.Count - 1)
         {
