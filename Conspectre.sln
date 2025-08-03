@@ -9,6 +9,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Examples", "Examples", "{0E
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Authentication", "Examples\Authentication\Authentication.csproj", "{2D016EF2-8506-4B1F-8215-72E156DB2D60}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FormDemo", "Examples\FormDemo\FormDemo.csproj", "{8922FABF-B118-4172-B264-17B6E9BA817D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleConfiguration", "Examples\SimpleConfiguration\SimpleConfiguration.csproj", "{CAD3282C-BDFA-44A9-94B0-C2D632D6F1C4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,8 +30,18 @@ Global
 		{2D016EF2-8506-4B1F-8215-72E156DB2D60}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2D016EF2-8506-4B1F-8215-72E156DB2D60}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2D016EF2-8506-4B1F-8215-72E156DB2D60}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8922FABF-B118-4172-B264-17B6E9BA817D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8922FABF-B118-4172-B264-17B6E9BA817D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8922FABF-B118-4172-B264-17B6E9BA817D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8922FABF-B118-4172-B264-17B6E9BA817D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CAD3282C-BDFA-44A9-94B0-C2D632D6F1C4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CAD3282C-BDFA-44A9-94B0-C2D632D6F1C4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CAD3282C-BDFA-44A9-94B0-C2D632D6F1C4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CAD3282C-BDFA-44A9-94B0-C2D632D6F1C4}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{2D016EF2-8506-4B1F-8215-72E156DB2D60} = {0EC1B816-5F39-4D6D-A765-44D9CAB6153F}
+		{8922FABF-B118-4172-B264-17B6E9BA817D} = {0EC1B816-5F39-4D6D-A765-44D9CAB6153F}
+		{CAD3282C-BDFA-44A9-94B0-C2D632D6F1C4} = {0EC1B816-5F39-4D6D-A765-44D9CAB6153F}
 	EndGlobalSection
 EndGlobal

@@ -3,6 +3,7 @@ namespace Conspectre.Services;
 using System.Threading.Channels;
 using Abstractions;
 using Commands;
+using Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 public static class SpectreUiServiceConfiguration
@@ -31,11 +32,19 @@ public static class SpectreUiServiceConfiguration
         return services;
     }
 
-    public static IServiceCollection AddConspectreHost<TInitialPage>(this IServiceCollection services, params object[] initialPageArgs)
-        where TInitialPage : class, IPage
+    public static IServiceCollection AddConspectre(this IServiceCollection services, Action<ConspectreBuilder> configure)
     {
+        var builder = new ConspectreBuilder(services);
+        configure(builder);
+        var configuration = builder.Build();
+
+        // Register the configuration
+        services.AddSingleton(configuration);
+
+        // Register the core services
         services.AddConspectreUI();
-        
+
+        // Register the application host with the configuration
         services.AddSingleton<IApplicationHost>(provider =>
         {
             var navigationReader = provider.GetRequiredService<ChannelReader<NavigationCommand>>();
@@ -56,10 +65,19 @@ public static class SpectreUiServiceConfiguration
                 inputProcessor,
                 layoutManager,
                 toastContext,
-                typeof(TInitialPage),
-                initialPageArgs);
+                configuration.InitialPageType ?? throw new InvalidOperationException("Initial page type must be specified"),
+                configuration.InitialPageArgs);
         });
 
         return services;
+    }
+
+    public static IServiceCollection AddConspectreHost<TInitialPage>(this IServiceCollection services, params object[] initialPageArgs)
+        where TInitialPage : class, IPage
+    {
+        return services.AddConspectre(builder =>
+        {
+            builder.WithInitialPage<TInitialPage>(initialPageArgs);
+        });
     }
 }

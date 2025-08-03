@@ -35,16 +35,14 @@ public sealed class InputProcessor : IInputProcessor
             }
         }
         
-        // Then try built-in global navigation
-        if (await this.HandleGlobalNavigationAsync(keyInfo))
-            return true;
-        
-        // Finally, let the page handle it
+        // Then let the page handle it (this includes forms and their controls)
         if (currentPage is IInputHandler inputHandler)
         {
             try
             {
-                return await inputHandler.HandleInputAsync(keyInfo, cancellationToken);
+                var handled = await inputHandler.HandleInputAsync(keyInfo, cancellationToken);
+                if (handled)
+                    return true;
             }
             catch (Exception ex)
             {
@@ -52,6 +50,10 @@ public sealed class InputProcessor : IInputProcessor
                 return false;
             }
         }
+        
+        // Finally, try built-in global navigation as fallback
+        if (await this.HandleGlobalNavigationAsync(keyInfo))
+            return true;
         
         return false;
     }
