@@ -7,15 +7,15 @@ public class ComboBox<T> : BaseFormControl
 {
     private readonly List<ComboBoxItem<T>> _items = new();
     private int _selectedIndex = -1;
-    private bool _isDropdownOpen = false;
+    private bool _isDropdownOpen;
     private int _maxDisplayItems = 5;
 
     public ComboBox(string name, string label) : base(name, label)
     {
     }
 
-    public T? SelectedItem => this._selectedIndex >= 0 && this._selectedIndex < this._items.Count 
-        ? this._items[this._selectedIndex].Value 
+    public T? SelectedItem => this._selectedIndex >= 0 && this._selectedIndex < this._items.Count
+        ? this._items[this._selectedIndex].Value
         : default;
 
     public override object? Value
@@ -60,6 +60,7 @@ public class ComboBox<T> : BaseFormControl
         {
             this.AddItem(item);
         }
+
         return this;
     }
 
@@ -69,6 +70,7 @@ public class ComboBox<T> : BaseFormControl
         {
             this.AddItem(value, displayText);
         }
+
         return this;
     }
 
@@ -80,22 +82,46 @@ public class ComboBox<T> : BaseFormControl
         return this;
     }
 
+    public ComboBox<T> WithStyle(FormControlStyle style)
+    {
+        this.Style = style;
+        return this;
+    }
+
+    public ComboBox<T> WithWidth(FormControlWidth widthMode)
+    {
+        this.WidthMode = widthMode;
+        return this;
+    }
+
+    public ComboBox<T> WithFixedWidth(int width)
+    {
+        this.WidthMode = FormControlWidth.Fixed;
+        this.FixedWidth = width;
+        return this;
+    }
+
+    public ComboBox<T> WithHeight(FormControlHeight heightMode)
+    {
+        this.HeightMode = heightMode;
+        return this;
+    }
+
+    public ComboBox<T> WithFixedHeight(int height)
+    {
+        this.HeightMode = FormControlHeight.Fixed;
+        this.FixedHeight = height;
+        return this;
+    }
+
     public override ValueTask<IRenderable> RenderAsync()
     {
-        var focusStyle = this.IsFocused ? "bold green" : "dim";
-        var enabledStyle = this.IsEnabled ? "" : "dim";
-        
-        var prefix = this.IsFocused ? "[bold green]> [/]" : "  ";
         var displayText = this.GetDisplayText();
         var dropdownIndicator = this._isDropdownOpen ? "▲" : "▼";
-        
-        var validationStyle = this.IsValid ? "" : "red";
-        var borderColor = this.IsValid ? 
-            (this.IsFocused ? Color.Green : Color.Grey) : 
-            Color.Red;
 
         // Priority: validation > focus > enabled. Invalid controls show red even when focused.
         string displayStyle;
+
         if (!this.IsValid)
         {
             displayStyle = "red";
@@ -112,6 +138,69 @@ public class ComboBox<T> : BaseFormControl
         {
             displayStyle = "";
         }
+
+        if (this.Style == FormControlStyle.Compact)
+        {
+            return this.RenderCompact(displayText, displayStyle, dropdownIndicator);
+        }
+        else
+        {
+            return this.RenderBordered(displayText, displayStyle, dropdownIndicator);
+        }
+    }
+
+    private ValueTask<IRenderable> RenderCompact(string displayText, string displayStyle, string dropdownIndicator)
+    {
+        var prefix = this.IsFocused ? "[bold green]▶[/] " : "  ";
+        var label = $"[yellow]{this.Label.EscapeMarkup()}:[/]";
+        var indicator = $"[dim]{dropdownIndicator}[/]";
+
+        var effectiveWidth = this.GetEffectiveWidth();
+        string value;
+
+        if (effectiveWidth > 0)
+        {
+            // Calculate available space for the value after prefix, label, and indicator
+            var usedSpace = prefix.Length + this.Label.Length + 4; // +4 for ": " and " ▼"
+            var valueWidth = Math.Max(5, effectiveWidth - usedSpace);
+
+            // Truncate or pad the display text to fit
+            var truncatedText = displayText.Length > valueWidth
+                ? displayText[..Math.Max(0, valueWidth - 3)] + "..."
+                : displayText.PadRight(valueWidth);
+
+            value = $"[{displayStyle}]{truncatedText.EscapeMarkup()}[/]";
+        }
+        else
+        {
+            value = $"[{displayStyle}]{displayText}[/]";
+        }
+
+        IRenderable content = new Markup($"{prefix}{label} {value} {indicator}");
+
+        if (this._isDropdownOpen && this._items.Any())
+        {
+            var dropdown = this.RenderDropdown();
+            content = new Rows(content, dropdown);
+        }
+
+        if (!string.IsNullOrEmpty(this.ValidationMessage))
+        {
+            var validationText = new Markup($"    [red]✗ {this.ValidationMessage}[/]");
+            content = new Rows(content, validationText);
+        }
+
+        // Apply height configuration
+        content = this.ApplyHeight(content);
+
+        return ValueTask.FromResult<IRenderable>(content);
+    }
+
+    private ValueTask<IRenderable> RenderBordered(string displayText, string displayStyle, string dropdownIndicator)
+    {
+        var prefix = this.IsFocused ? "[bold green]> [/]" : "  ";
+        var borderColor = this.IsValid ? (this.IsFocused ? Color.Green : Color.Grey) : Color.Red;
+
         IRenderable content = new Markup($"{prefix}[yellow]{this.Label.EscapeMarkup()}:[/] [{displayStyle}]{displayText}[/] [dim]{dropdownIndicator}[/]");
 
         if (this._isDropdownOpen && this._items.Any())
@@ -129,7 +218,10 @@ public class ComboBox<T> : BaseFormControl
         var panel = new Panel(content)
             .BorderColor(borderColor);
 
-        return ValueTask.FromResult<IRenderable>(panel);
+        // Apply height configuration to the panel
+        var finalContent = this.ApplyHeight(panel);
+
+        return ValueTask.FromResult<IRenderable>(finalContent);
     }
 
     protected override Task<bool> HandleInputAsyncCore(ConsoleKeyInfo keyInfo, CancellationToken cancellationToken)
@@ -143,6 +235,7 @@ public class ComboBox<T> : BaseFormControl
                     // If no item selected, start at first item
                     this._selectedIndex = 0;
                 }
+
                 this._isDropdownOpen = !this._isDropdownOpen;
                 return Task.FromResult(true);
 
@@ -151,10 +244,12 @@ public class ComboBox<T> : BaseFormControl
                 {
                     // Select current item and close dropdown
                     this._isDropdownOpen = false;
+
                     if (this._selectedIndex >= 0 && this._selectedIndex < this._items.Count)
                     {
                         this.Value = this.SelectedItem;
                     }
+
                     return Task.FromResult(true);
                 }
                 else
@@ -165,6 +260,7 @@ public class ComboBox<T> : BaseFormControl
                         // If no item selected, start at first item
                         this._selectedIndex = 0;
                     }
+
                     this._isDropdownOpen = true;
                     return Task.FromResult(true);
                 }
@@ -175,6 +271,7 @@ public class ComboBox<T> : BaseFormControl
                     this._isDropdownOpen = false;
                     return Task.FromResult(true);
                 }
+
                 break;
 
             case ConsoleKey.UpArrow:
@@ -186,6 +283,7 @@ public class ComboBox<T> : BaseFormControl
                         this._selectedIndex--;
                     return Task.FromResult(true);
                 }
+
                 break;
 
             case ConsoleKey.DownArrow:
@@ -197,6 +295,7 @@ public class ComboBox<T> : BaseFormControl
                         this._selectedIndex++;
                     return Task.FromResult(true);
                 }
+
                 break;
         }
 
@@ -218,13 +317,13 @@ public class ComboBox<T> : BaseFormControl
         var displayItems = this._items.Take(this._maxDisplayItems).ToList();
         var rows = new List<IRenderable>();
 
-        for (int i = 0; i < displayItems.Count; i++)
+        for (var i = 0; i < displayItems.Count; i++)
         {
             var item = displayItems[i];
             var isSelected = i == this._selectedIndex;
             var style = isSelected ? "bold green on grey11" : "";
             var prefix = isSelected ? "► " : "  ";
-            
+
             rows.Add(new Markup($"{prefix}[{style}]{item.DisplayText.EscapeMarkup()}[/]"));
         }
 
@@ -235,11 +334,33 @@ public class ComboBox<T> : BaseFormControl
 
         return new Rows(rows);
     }
+
+    private IRenderable ApplyHeight(IRenderable content)
+    {
+        var effectiveHeight = this.GetEffectiveHeight();
+        if (effectiveHeight <= 0)
+        {
+            return content; // Auto height - use natural content height
+        }
+
+        // For fixed height, we need to pad the content to reach the desired height
+        var rows = new List<IRenderable> { content };
+        
+        // Add empty lines to reach the fixed height
+        var paddingNeeded = Math.Max(0, effectiveHeight - 1);
+        for (int i = 0; i < paddingNeeded; i++)
+        {
+            rows.Add(new Text(""));
+        }
+
+        return new Rows(rows);
+    }
 }
 
 public sealed class ComboBoxItem<T>
 {
     public T Value { get; }
+
     public string DisplayText { get; }
 
     public ComboBoxItem(T value, string displayText)

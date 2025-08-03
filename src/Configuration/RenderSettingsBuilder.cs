@@ -76,7 +76,7 @@ public sealed class RenderSettings
     public ColorSupport ColorSupport { get; set; } = ColorSupport.TrueColor;
     public int MinimumWidth { get; set; } = 80;
     public int MinimumHeight { get; set; } = 25;
-    public bool CursorVisible { get; set; } = false;
+    public bool CursorVisible { get; set; }
     public string WindowTitle { get; set; } = "Conspectre Application";
 }
 

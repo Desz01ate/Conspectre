@@ -63,7 +63,7 @@ public sealed class ErrorHandlingConfiguration
     public bool ThrowOnCriticalErrors { get; set; } = true;
     public Func<Exception, Task>? CustomHandler { get; set; }
     public Type? ErrorPageType { get; set; }
-    public int MaxRetries { get; set; } = 0;
+    public int MaxRetries { get; set; }
     public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(1);
     public Func<Exception, bool>? ErrorFilter { get; set; }
 }

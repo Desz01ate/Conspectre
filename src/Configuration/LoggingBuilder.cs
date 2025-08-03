@@ -57,10 +57,10 @@ public sealed class LoggingBuilder
 public sealed class LoggingConfiguration
 {
     public LogLevel MinimumLevel { get; set; } = LogLevel.Warning;
-    public bool LogPageLifecycle { get; set; } = false;
-    public bool LogNavigation { get; set; } = false;
-    public bool LogInput { get; set; } = false;
-    public bool LogRendering { get; set; } = false;
-    public bool LogPerformance { get; set; } = false;
+    public bool LogPageLifecycle { get; set; }
+    public bool LogNavigation { get; set; }
+    public bool LogInput { get; set; }
+    public bool LogRendering { get; set; }
+    public bool LogPerformance { get; set; }
     public Dictionary<string, LogLevel> CustomCategories { get; set; } = new();
 }

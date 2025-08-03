@@ -15,7 +15,7 @@ public class UserListPage : BasePage
     private readonly IAuthenticationService _authService;
 
     private List<User> _users = new();
-    private int _selectedIndex = 0;
+    private int _selectedIndex;
 
     public override string Title => "User Management";
 
@@ -51,7 +51,7 @@ public class UserListPage : BasePage
                     .AddColumn(new TableColumn("[yellow]Last Login[/]").Width(12))
                     .Expand();
 
-        for (int i = 0; i < this._users.Count; i++)
+        for (var i = 0; i < this._users.Count; i++)
         {
             var user = this._users[i];
             var isSelected = i == this._selectedIndex;

@@ -5,7 +5,7 @@ using Spectre.Console.Rendering;
 
 public class CheckBox : BaseFormControl
 {
-    private bool _isChecked = false;
+    private bool _isChecked;
 
     public CheckBox(string name, string label) : base(name, label)
     {
@@ -31,6 +31,7 @@ public class CheckBox : BaseFormControl
         set
         {
             var newValue = value is bool b ? b : bool.TryParse(value?.ToString(), out var result) && result;
+
             if (this._isChecked != newValue)
             {
                 this._isChecked = newValue;
@@ -41,6 +42,7 @@ public class CheckBox : BaseFormControl
     }
 
     public string CheckedText { get; set; } = "X";
+
     public string UncheckedText { get; set; } = " ";
 
     public CheckBox WithCheckedText(string checkedText)
@@ -55,22 +57,39 @@ public class CheckBox : BaseFormControl
         return this;
     }
 
+    public CheckBox WithStyle(FormControlStyle style)
+    {
+        this.Style = style;
+        return this;
+    }
+
+    public CheckBox WithWidth(FormControlWidth widthMode)
+    {
+        this.WidthMode = widthMode;
+        return this;
+    }
+
+    public CheckBox WithHeight(FormControlHeight heightMode)
+    {
+        this.HeightMode = heightMode;
+        return this;
+    }
+
+    public CheckBox WithFixedHeight(int height)
+    {
+        this.HeightMode = FormControlHeight.Fixed;
+        this.FixedHeight = height;
+        return this;
+    }
+
     public override ValueTask<IRenderable> RenderAsync()
     {
-        var focusStyle = this.IsFocused ? "bold green" : "dim";
-        var enabledStyle = this.IsEnabled ? "" : "dim";
-        
-        var prefix = this.IsFocused ? "[bold green]> [/]" : "  ";
         var checkMark = this.IsChecked ? this.CheckedText : this.UncheckedText;
         var checkColor = this.IsChecked ? "green" : "grey";
-        
-        var validationStyle = this.IsValid ? "" : "red";
-        var borderColor = this.IsValid ? 
-            (this.IsFocused ? Color.Green : Color.Grey) : 
-            Color.Red;
 
         // Priority: validation > focus > enabled. Invalid controls show red even when focused.
         string displayStyle;
+
         if (!this.IsValid)
         {
             displayStyle = "red";
@@ -87,6 +106,42 @@ public class CheckBox : BaseFormControl
         {
             displayStyle = "";
         }
+
+        if (this.Style == FormControlStyle.Compact)
+        {
+            return this.RenderCompact(checkMark, checkColor, displayStyle);
+        }
+        else
+        {
+            return this.RenderBordered(checkMark, checkColor, displayStyle);
+        }
+    }
+
+    private ValueTask<IRenderable> RenderCompact(string checkMark, string checkColor, string displayStyle)
+    {
+        var prefix = this.IsFocused ? "[bold green]▶[/] " : "  ";
+        var checkbox = $"[{checkColor}]{checkMark.EscapeMarkup()}[/]";
+        var label = $"[{displayStyle}]{this.Label.EscapeMarkup()}[/]";
+
+        IRenderable content = new Markup($"{prefix}{checkbox} {label}");
+
+        if (!string.IsNullOrEmpty(this.ValidationMessage))
+        {
+            var validationText = new Markup($"    [red]✗ {this.ValidationMessage}[/]");
+            content = new Rows(content, validationText);
+        }
+
+        // Apply height configuration
+        content = this.ApplyHeight(content);
+
+        return ValueTask.FromResult<IRenderable>(content);
+    }
+
+    private ValueTask<IRenderable> RenderBordered(string checkMark, string checkColor, string displayStyle)
+    {
+        var prefix = this.IsFocused ? "[bold green]> [/]" : "  ";
+        var borderColor = this.IsValid ? (this.IsFocused ? Color.Green : Color.Grey) : Color.Red;
+
         IRenderable content = new Markup($"{prefix}[{checkColor}]{checkMark.EscapeMarkup()}[/] [{displayStyle}]{this.Label.EscapeMarkup()}[/]");
 
         if (!string.IsNullOrEmpty(this.ValidationMessage))
@@ -95,7 +150,13 @@ public class CheckBox : BaseFormControl
             content = new Rows(content, validationText);
         }
 
-        return ValueTask.FromResult<IRenderable>(content);
+        var panel = new Panel(content)
+            .BorderColor(borderColor);
+
+        // Apply height configuration to the panel
+        var finalContent = this.ApplyHeight(panel);
+
+        return ValueTask.FromResult<IRenderable>(finalContent);
     }
 
     protected override Task<bool> HandleInputAsyncCore(ConsoleKeyInfo keyInfo, CancellationToken cancellationToken)
@@ -111,5 +172,26 @@ public class CheckBox : BaseFormControl
             default:
                 return Task.FromResult(false);
         }
+    }
+
+    private IRenderable ApplyHeight(IRenderable content)
+    {
+        var effectiveHeight = this.GetEffectiveHeight();
+        if (effectiveHeight <= 0)
+        {
+            return content; // Auto height - use natural content height
+        }
+
+        // For fixed height, we need to pad the content to reach the desired height
+        var rows = new List<IRenderable> { content };
+        
+        // Add empty lines to reach the fixed height
+        var paddingNeeded = Math.Max(0, effectiveHeight - 1);
+        for (int i = 0; i < paddingNeeded; i++)
+        {
+            rows.Add(new Text(""));
+        }
+
+        return new Rows(rows);
     }
 }

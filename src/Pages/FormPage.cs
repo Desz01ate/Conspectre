@@ -30,19 +30,8 @@ public abstract class FormPage : BasePage
     public override async ValueTask<IRenderable> RenderBodyAsync()
     {
         var formContent = await this.Form.RenderAsync();
-        var additionalContent = await this.RenderAdditionalContentAsync();
-
-        if (additionalContent != null)
-        {
-            return new Rows(formContent, additionalContent);
-        }
 
         return formContent;
-    }
-
-    protected virtual ValueTask<IRenderable?> RenderAdditionalContentAsync()
-    {
-        return ValueTask.FromResult<IRenderable?>(null);
     }
 
     public override ValueTask<IRenderable> RenderFooterAsync()

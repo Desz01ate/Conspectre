@@ -48,57 +48,61 @@ public class UserRegistrationPage : FormPage
 
     protected override void ConfigureForm(Form form)
     {
-        form.AddTextBox("firstName", "First Name", textBox =>
+        // Configure form for responsive layout with comfortable spacing and padding
+        form.WithDefaultWidth(FormControlWidth.Fill)
+            .WithLayout(1, 1)
+            // Add a custom welcome message using IRenderable
+            .AddRenderable(new Markup("[bold yellow]Welcome to User Registration![/]"), "welcome-header")
+            .AddRenderable(new Text("Please fill out the form below to create your account."))
+            .AddTextBox("firstName", "First Name", textBox =>
             {
                 textBox.WithValidator(value => !string.IsNullOrWhiteSpace(value))
-                       .WithPlaceholder("Enter your first name");
+                       .WithPlaceholder("Enter your first name")
+                       .WithWidth(FormControlWidth.Fill);
             })
             .AddTextBox("lastName", "Last Name", textBox =>
             {
                 textBox.WithValidator(value => !string.IsNullOrWhiteSpace(value))
-                       .WithPlaceholder("Enter your last name");
+                       .WithPlaceholder("Enter your last name")
+                       .WithWidth(FormControlWidth.Fill);
             })
             .AddTextBox("email", "Email Address", textBox =>
             {
-                textBox.WithValidator(value => value.Contains("@") && value.Contains("."))
-                       .WithPlaceholder("user@example.com");
+                textBox.WithValidator(value => value.Contains('@') && value.Contains('.'))
+                       .WithPlaceholder("user@example.com")
+                       .WithWidth(FormControlWidth.Fill);
             })
+            // Add a custom password strength indicator
+            .AddRenderable(new Markup("[dim]Password Requirements: At least 6 characters[/]"))
             .AddTextBox("password", "Password", textBox =>
             {
                 textBox.AsPassword()
                        .WithValidator(value => value.Length >= 6)
-                       .WithPlaceholder("Minimum 6 characters");
+                       .WithPlaceholder("Minimum 6 characters")
+                       .WithFixedWidth(30) // Fixed width for password field
+                       .WithFixedHeight(3); // Multi-line height for demonstration
             })
+            .AddSeparator("Account Settings")
             .AddComboBox<string>("role", "Role", comboBox =>
             {
                 comboBox.AddItem("User", "Regular User")
                         .AddItem("Admin", "Administrator")
                         .AddItem("Guest", "Guest User")
-                        .WithPlaceholder("Select a role");
+                        .WithPlaceholder("Select a role")
+                        .WithWidth(FormControlWidth.Auto); // Auto-size based on content
             })
             .AddCheckBox("agreeToTerms", "I agree to the terms and conditions", checkBox =>
             {
                 checkBox.WithCheckedText("[X]")
-                        .WithUncheckedText("[ ]");
+                        .WithUncheckedText("[ ]")
+                        .WithWidth(FormControlWidth.Auto);
             })
-            .AddCheckBox("newsletter", "Subscribe to newsletter");
-    }
-
-    protected override ValueTask<IRenderable?> RenderAdditionalContentAsync()
-    {
-        var info = new Panel(new Markup("""
-                                        [yellow]Form Demo Instructions:[/]
-                                        • Use [green]TAB[/] or [green]↑↓[/] to navigate between fields
-                                        • Press [green]SPACE[/] or [green]ENTER[/] to toggle checkboxes  
-                                        • Press [green]SPACE[/] or [green]ENTER[/] to open combo box dropdown
-                                        • Use [green]↑↓[/] to navigate dropdown, [green]ENTER[/] to select
-                                        • Press [green]F2[/] to submit the form
-                                        • Press [green]F5[/] to reset the form
-                                        """))
-                   .Header("Help")
-                   .BorderColor(Color.Yellow);
-
-        return ValueTask.FromResult<IRenderable?>(info);
+            .AddCheckBox("newsletter", "Subscribe to newsletter", checkBox =>
+            {
+                checkBox.WithWidth(FormControlWidth.Auto);
+            })
+            // Add a footer with submission instructions
+            .AddRenderable(new Markup("[dim]Press Enter to submit or Tab to navigate between fields[/]"));
     }
 
     protected override async Task<bool> OnFormSubmitAsync(Dictionary<string, object?> values)

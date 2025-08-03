@@ -3,12 +3,37 @@ namespace Conspectre.Components;
 using Abstractions;
 using Spectre.Console.Rendering;
 
+public enum FormControlStyle
+{
+    Compact,
+    Bordered
+}
+
+public enum FormControlWidth
+{
+    Auto, // Size to content
+    Fill, // Fill available space
+    Fixed // Fixed width in characters
+}
+
+public enum FormControlHeight
+{
+    Auto, // Size to content (single line for most controls)
+    Fixed // Fixed height in lines
+}
+
 public abstract class BaseFormControl : IFormControl
 {
     private object? _value;
     private bool _isFocused;
     private bool _isEnabled = true;
     private string _validationMessage = string.Empty;
+    private FormControlStyle _style = FormControlStyle.Compact;
+    private FormControlWidth _widthMode = FormControlWidth.Auto;
+    private int _fixedWidth = 20;
+    private int _availableWidth = 80;
+    private FormControlHeight _heightMode = FormControlHeight.Auto;
+    private int _fixedHeight = 3;
 
     protected BaseFormControl(string name, string label)
     {
@@ -17,6 +42,7 @@ public abstract class BaseFormControl : IFormControl
     }
 
     public string Name { get; }
+
     public string Label { get; }
 
     public virtual object? Value
@@ -92,10 +118,67 @@ public abstract class BaseFormControl : IFormControl
         this.OnValidationChanged();
     }
 
+    public FormControlStyle Style
+    {
+        get => this._style;
+        set => this._style = value;
+    }
+
+    public FormControlWidth WidthMode
+    {
+        get => this._widthMode;
+        set => this._widthMode = value;
+    }
+
+    public int FixedWidth
+    {
+        get => this._fixedWidth;
+        set => this._fixedWidth = Math.Max(1, value);
+    }
+
+    public int AvailableWidth
+    {
+        get => this._availableWidth;
+        set => this._availableWidth = Math.Max(1, value);
+    }
+
+    public FormControlHeight HeightMode
+    {
+        get => this._heightMode;
+        set => this._heightMode = value;
+    }
+
+    public int FixedHeight
+    {
+        get => this._fixedHeight;
+        set => this._fixedHeight = Math.Max(1, value);
+    }
+
+    protected int GetEffectiveWidth()
+    {
+        return this._widthMode switch
+        {
+            FormControlWidth.Auto => -1, // Let content determine width
+            FormControlWidth.Fill => this._availableWidth,
+            FormControlWidth.Fixed => this._fixedWidth,
+            _ => -1
+        };
+    }
+
+    protected int GetEffectiveHeight()
+    {
+        return this._heightMode switch
+        {
+            FormControlHeight.Auto => -1, // Let content determine height
+            FormControlHeight.Fixed => this._fixedHeight,
+            _ => -1
+        };
+    }
+
     protected virtual void OnValueChanged(object? oldValue, object? newValue)
     {
         this.ValueChanged?.Invoke(this, new FormControlValueChangedEventArgs(oldValue, newValue));
-        
+
         // Clear validation on value change to allow user to correct input
         this.ClearValidation();
     }
@@ -116,6 +199,7 @@ public abstract class BaseFormControl : IFormControl
     }
 
     public event EventHandler<FormControlValueChangedEventArgs>? ValueChanged;
+
     public event EventHandler<FormControlValidationEventArgs>? ValidationChanged;
 
     public virtual void Dispose()

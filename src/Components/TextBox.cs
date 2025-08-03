@@ -1,16 +1,15 @@
 namespace Conspectre.Components;
 
-using Abstractions;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
 public class TextBox : BaseFormControl
 {
     private string _text = string.Empty;
-    private int _cursorPosition = 0;
+    private int _cursorPosition;
     private int _maxLength = int.MaxValue;
-    private bool _isPassword = false;
-    private char _passwordChar = '*';
+    private bool _isPassword;
+    private const char PasswordChar = '*';
     private Func<string, Task<bool>>? _validator;
 
     public TextBox(string name, string label) : base(name, label)
@@ -22,10 +21,9 @@ public class TextBox : BaseFormControl
         get => this._text;
         set
         {
-            var oldValue = this._text;
-            this._text = value ?? string.Empty;
+            this._text = value;
             this._cursorPosition = Math.Min(this._cursorPosition, this._text.Length);
-            
+
             // Call base Value setter to avoid recursion
             base.Value = this._text;
         }
@@ -37,12 +35,12 @@ public class TextBox : BaseFormControl
         set
         {
             var newText = value?.ToString() ?? string.Empty;
+
             if (this._text != newText)
             {
-                var oldValue = this._text;
                 this._text = newText;
                 this._cursorPosition = Math.Min(this._cursorPosition, this._text.Length);
-                
+
                 // Call base Value setter to trigger events
                 base.Value = this._text;
             }
@@ -61,12 +59,6 @@ public class TextBox : BaseFormControl
         set => this._isPassword = value;
     }
 
-    public char PasswordChar
-    {
-        get => this._passwordChar;
-        set => this._passwordChar = value;
-    }
-
     public string Placeholder { get; set; } = string.Empty;
 
     public TextBox WithMaxLength(int maxLength)
@@ -75,10 +67,9 @@ public class TextBox : BaseFormControl
         return this;
     }
 
-    public TextBox AsPassword(char passwordChar = '*')
+    public TextBox AsPassword()
     {
         this.IsPassword = true;
-        this.PasswordChar = passwordChar;
         return this;
     }
 
@@ -100,22 +91,46 @@ public class TextBox : BaseFormControl
         return this;
     }
 
+    public TextBox WithStyle(FormControlStyle style)
+    {
+        this.Style = style;
+        return this;
+    }
+
+    public TextBox WithWidth(FormControlWidth widthMode)
+    {
+        this.WidthMode = widthMode;
+        return this;
+    }
+
+    public TextBox WithFixedWidth(int width)
+    {
+        this.WidthMode = FormControlWidth.Fixed;
+        this.FixedWidth = width;
+        return this;
+    }
+
+    public TextBox WithHeight(FormControlHeight heightMode)
+    {
+        this.HeightMode = heightMode;
+        return this;
+    }
+
+    public TextBox WithFixedHeight(int height)
+    {
+        this.HeightMode = FormControlHeight.Fixed;
+        this.FixedHeight = height;
+        return this;
+    }
+
     public override ValueTask<IRenderable> RenderAsync()
     {
         var displayText = this.GetDisplayText();
-        var focusStyle = this.IsFocused ? "bold green" : "dim";
-        var enabledStyle = this.IsEnabled ? "" : "dim";
-        
-        var prefix = this.IsFocused ? "[bold green]> [/]" : "  ";
-        var cursor = this.IsFocused && this.IsEnabled ? "[blink bold green]|[/]" : "";
-        
-        var validationStyle = this.IsValid ? "" : "red";
-        var borderColor = this.IsValid ? 
-            (this.IsFocused ? Color.Green : Color.Grey) : 
-            Color.Red;
+        var cursor = this.IsFocused && this.IsEnabled ? "[bold green]█[/]" : "";
 
         // Priority: validation > focus > enabled. Invalid controls show red even when focused.
         string displayStyle;
+
         if (string.IsNullOrEmpty(this._text) && !string.IsNullOrEmpty(this.Placeholder))
         {
             displayStyle = "dim";
@@ -136,6 +151,110 @@ public class TextBox : BaseFormControl
         {
             displayStyle = "";
         }
+
+        return this.Style == FormControlStyle.Compact
+            ? this.RenderCompact(displayText, displayStyle, cursor)
+            : this.RenderBordered(displayText, displayStyle, cursor);
+    }
+
+    private ValueTask<IRenderable> RenderCompact(string displayText, string displayStyle, string cursor)
+    {
+        var prefix = this.IsFocused ? "[bold green]▶[/] " : "  ";
+        var label = $"[yellow]{this.Label.EscapeMarkup()}:[/]";
+
+        var effectiveWidth = this.GetEffectiveWidth();
+        string value;
+
+        // Handle empty text with placeholder
+        var isShowingPlaceholder = string.IsNullOrEmpty(this._text) && !string.IsNullOrEmpty(this.Placeholder);
+        var actualText = isShowingPlaceholder ? "" : (this._isPassword ? new string(PasswordChar, this._text.Length) : this._text);
+
+        if (effectiveWidth > 0)
+        {
+            // Calculate available space for the value after prefix and label
+            var usedSpace = prefix.Length + this.Label.Length + 2; // +2 for ": "
+            var valueWidth = Math.Max(5, effectiveWidth - usedSpace);
+
+            if (isShowingPlaceholder)
+            {
+                // Show placeholder with cursor at beginning
+                var placeholderMarkup = $"[dim]{this.Placeholder.EscapeMarkup()}[/]";
+                value = $"{cursor}{placeholderMarkup}";
+
+                // Pad if needed
+                if (this.Placeholder.Length < valueWidth)
+                {
+                    var padding = new string(' ', valueWidth - this.Placeholder.Length);
+                    value += $"[dim]{padding}[/]";
+                }
+            }
+            else if (actualText.Length > valueWidth)
+            {
+                // Text is too long - truncate and show ellipsis
+                var truncatedText = actualText[..Math.Max(0, valueWidth - 3)] + "...";
+                value = $"[{displayStyle}]{truncatedText.EscapeMarkup()}[/]";
+            }
+            else
+            {
+                // Text fits - show cursor at actual position within the text
+                var textBeforeCursor = actualText[..Math.Min(this._cursorPosition, actualText.Length)];
+                var textAfterCursor = actualText[Math.Min(this._cursorPosition, actualText.Length)..];
+
+                // Build the value with cursor properly positioned
+                var beforeMarkup = string.IsNullOrEmpty(textBeforeCursor) ? "" : $"[{displayStyle}]{textBeforeCursor.EscapeMarkup()}[/]";
+                var afterMarkup = string.IsNullOrEmpty(textAfterCursor) ? "" : $"[{displayStyle}]{textAfterCursor.EscapeMarkup()}[/]";
+
+                value = $"{beforeMarkup}{cursor}{afterMarkup}";
+
+                // Pad the entire field if needed
+                var totalContentLength = textBeforeCursor.Length + textAfterCursor.Length;
+
+                if (totalContentLength < valueWidth)
+                {
+                    var padding = new string(' ', valueWidth - totalContentLength);
+                    value += $"[dim]{padding}[/]";
+                }
+            }
+        }
+        else
+        {
+            // No width constraint - show cursor at actual position
+            if (isShowingPlaceholder)
+            {
+                var placeholderMarkup = $"[dim]{this.Placeholder.EscapeMarkup()}[/]";
+                value = $"{cursor}{placeholderMarkup}";
+            }
+            else
+            {
+                var textBeforeCursor = actualText[..Math.Min(this._cursorPosition, actualText.Length)];
+                var textAfterCursor = actualText[Math.Min(this._cursorPosition, actualText.Length)..];
+
+                var beforeMarkup = string.IsNullOrEmpty(textBeforeCursor) ? "" : $"[{displayStyle}]{textBeforeCursor.EscapeMarkup()}[/]";
+                var afterMarkup = string.IsNullOrEmpty(textAfterCursor) ? "" : $"[{displayStyle}]{textAfterCursor.EscapeMarkup()}[/]";
+
+                value = $"{beforeMarkup}{cursor}{afterMarkup}";
+            }
+        }
+
+        IRenderable content = new Markup($"{prefix}{label} {value}");
+
+        if (!string.IsNullOrEmpty(this.ValidationMessage))
+        {
+            var validationText = new Markup($"    [red]✗ {this.ValidationMessage}[/]");
+            content = new Rows(content, validationText);
+        }
+
+        // Apply height configuration
+        content = this.ApplyHeight(content);
+
+        return ValueTask.FromResult(content);
+    }
+
+    private ValueTask<IRenderable> RenderBordered(string displayText, string displayStyle, string cursor)
+    {
+        var prefix = this.IsFocused ? "[bold green]> [/]" : "  ";
+        var borderColor = this.IsValid ? (this.IsFocused ? Color.Green : Color.Grey) : Color.Red;
+
         IRenderable content = new Markup($"{prefix}[yellow]{this.Label.EscapeMarkup()}:[/] [{displayStyle}]{displayText}[/]{cursor}");
 
         if (!string.IsNullOrEmpty(this.ValidationMessage))
@@ -147,10 +266,13 @@ public class TextBox : BaseFormControl
         var panel = new Panel(content)
             .BorderColor(borderColor);
 
-        return ValueTask.FromResult<IRenderable>(panel);
+        // Apply height configuration to the panel
+        var finalContent = this.ApplyHeight(panel);
+
+        return ValueTask.FromResult<IRenderable>(finalContent);
     }
 
-    protected override async Task<bool> HandleInputAsyncCore(ConsoleKeyInfo keyInfo, CancellationToken cancellationToken)
+    protected override Task<bool> HandleInputAsyncCore(ConsoleKeyInfo keyInfo, CancellationToken cancellationToken)
     {
         switch (keyInfo.Key)
         {
@@ -163,7 +285,8 @@ public class TextBox : BaseFormControl
                     this.OnValueChanged(oldText, this._text);
                     base.Value = this._text;
                 }
-                return true;
+
+                return Task.FromResult(true);
 
             case ConsoleKey.Delete:
                 if (this._cursorPosition < this._text.Length)
@@ -173,23 +296,24 @@ public class TextBox : BaseFormControl
                     this.OnValueChanged(oldText, this._text);
                     base.Value = this._text;
                 }
-                return true;
+
+                return Task.FromResult(true);
 
             case ConsoleKey.LeftArrow:
                 this._cursorPosition = Math.Max(0, this._cursorPosition - 1);
-                return true;
+                return Task.FromResult(true);
 
             case ConsoleKey.RightArrow:
                 this._cursorPosition = Math.Min(this._text.Length, this._cursorPosition + 1);
-                return true;
+                return Task.FromResult(true);
 
             case ConsoleKey.Home:
                 this._cursorPosition = 0;
-                return true;
+                return Task.FromResult(true);
 
             case ConsoleKey.End:
                 this._cursorPosition = this._text.Length;
-                return true;
+                return Task.FromResult(true);
 
             default:
                 if (!char.IsControl(keyInfo.KeyChar) && this._text.Length < this._maxLength)
@@ -199,12 +323,13 @@ public class TextBox : BaseFormControl
                     this._cursorPosition++;
                     this.OnValueChanged(oldText, this._text);
                     base.Value = this._text;
-                    return true;
+                    return Task.FromResult(true);
                 }
+
                 break;
         }
 
-        return false;
+        return Task.FromResult(false);
     }
 
     public override async Task<bool> ValidateAsync()
@@ -216,6 +341,7 @@ public class TextBox : BaseFormControl
             try
             {
                 var isValid = await this._validator(this.Text);
+
                 if (!isValid)
                 {
                     this.SetValidationMessage("Invalid input");
@@ -241,9 +367,33 @@ public class TextBox : BaseFormControl
 
         if (this.IsPassword)
         {
-            return new string(this.PasswordChar, this._text.Length);
+            return new string(PasswordChar, this._text.Length);
         }
 
         return this._text.EscapeMarkup();
+    }
+
+    private IRenderable ApplyHeight(IRenderable content)
+    {
+        var effectiveHeight = this.GetEffectiveHeight();
+
+        if (effectiveHeight <= 0)
+        {
+            return content; // Auto height - use natural content height
+        }
+
+        // For fixed height, we need to pad the content to reach the desired height
+        var rows = new List<IRenderable> { content };
+
+        // Add empty lines to reach the fixed height
+        // Note: We subtract 1 because the content itself takes 1 line
+        var paddingNeeded = Math.Max(0, effectiveHeight - 1);
+
+        for (int i = 0; i < paddingNeeded; i++)
+        {
+            rows.Add(new Text(""));
+        }
+
+        return new Rows(rows);
     }
 }
